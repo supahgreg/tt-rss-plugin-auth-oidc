@@ -9,7 +9,7 @@ you can use to log in through OpenID.
 
 ### Authentik
 
-Setup backend & application in the Authentik admin UI as usual. Example uses `tt-rss` slug.
+Setup provider & application in the Authentik admin UI as usual. Example uses `tt-rss` slug.
 
 Plugin settings (`.env`):
 
