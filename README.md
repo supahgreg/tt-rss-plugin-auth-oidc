@@ -7,6 +7,19 @@ you can use to log in through OpenID.
 
 ## Examples
 
+### Authentik
+
+Setup provider & application in the Authentik admin UI as usual. Example uses `tt-rss` slug.
+
+Plugin settings (`.env`):
+
+```properties
+TTRSS_AUTH_OIDC_NAME: Authentik
+TTRSS_AUTH_OIDC_URL: https://auth.example.com/application/o/tt-rss/
+TTRSS_AUTH_OIDC_CLIENT_ID: client-id
+TTRSS_AUTH_OIDC_CLIENT_SECRET: client-secret
+```
+
 ### Authelia
 
 ```yml
