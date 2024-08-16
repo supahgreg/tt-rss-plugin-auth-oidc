@@ -18,6 +18,9 @@ TTRSS_AUTH_OIDC_NAME: Authentik
 TTRSS_AUTH_OIDC_URL: https://auth.example.com/application/o/tt-rss/
 TTRSS_AUTH_OIDC_CLIENT_ID: client-id
 TTRSS_AUTH_OIDC_CLIENT_SECRET: client-secret
+
+# or sub, etc
+# TTRSS_AUTH_OIDC_CLIENT_USERNAME_CLAIM: preferred_username
 ```
 
 ### Authelia

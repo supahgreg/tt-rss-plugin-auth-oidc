@@ -13,6 +13,7 @@ class Auth_OIDC extends Auth_Base {
 	const AUTH_OIDC_URL = "AUTH_OIDC_URL";
 	const AUTH_OIDC_CLIENT_ID = "AUTH_OIDC_CLIENT_ID";
 	const AUTH_OIDC_CLIENT_SECRET = "AUTH_OIDC_CLIENT_SECRET";
+	const AUTH_OIDC_CLIENT_USERNAME_CLAIM = "AUTH_OIDC_CLIENT_USERNAME_CLAIM";
 
 	// in seconds
 	const AUTH_OIDC_VALIDATE_INTERVAL = "AUTH_OIDC_VALIDATE_INTERVAL";
@@ -34,6 +35,7 @@ class Auth_OIDC extends Auth_Base {
 		Config::add(self::AUTH_OIDC_CLIENT_ID, "", Config::T_STRING);
 		Config::add(self::AUTH_OIDC_CLIENT_SECRET, "", Config::T_STRING);
 		Config::add(self::AUTH_OIDC_VALIDATE_INTERVAL, "3600", Config::T_INT);
+		Config::add(self::AUTH_OIDC_CLIENT_USERNAME_CLAIM, "preferred_username", Config::T_STRING);
 
 		if (Config::get(self::AUTH_OIDC_URL)) {
 			$host->add_hook($host::HOOK_AUTH_USER, $this);
@@ -72,7 +74,7 @@ class Auth_OIDC extends Auth_Base {
 				$oidc->addScope(['openid', 'profile', 'email']);
 				$oidc->authenticate();
 
-				$login = $oidc->requestUserInfo("preferred_username");
+				$login = mb_strtolower($oidc->requestUserInfo(Config::get(self::AUTH_OIDC_CLIENT_USERNAME_CLAIM)));
 
 				$user_id = $this->auto_create_user($login, $password);
 
