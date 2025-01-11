@@ -15,7 +15,7 @@ class Auth_OIDC extends Auth_Base {
 	const AUTH_OIDC_CLIENT_SECRET = "AUTH_OIDC_CLIENT_SECRET";
 	const AUTH_OIDC_CLIENT_USERNAME_CLAIM = "AUTH_OIDC_CLIENT_USERNAME_CLAIM";
 
-	// in seconds
+	/** duration (seconds), -1 disables */
 	const AUTH_OIDC_VALIDATE_INTERVAL = "AUTH_OIDC_VALIDATE_INTERVAL";
 
 	/** @var PluginHost $host */
@@ -34,18 +34,46 @@ class Auth_OIDC extends Auth_Base {
 		Config::add(self::AUTH_OIDC_URL, "", Config::T_STRING);
 		Config::add(self::AUTH_OIDC_CLIENT_ID, "", Config::T_STRING);
 		Config::add(self::AUTH_OIDC_CLIENT_SECRET, "", Config::T_STRING);
-		Config::add(self::AUTH_OIDC_VALIDATE_INTERVAL, "3600", Config::T_INT);
+		Config::add(self::AUTH_OIDC_VALIDATE_INTERVAL, "-1", Config::T_INT);
 		Config::add(self::AUTH_OIDC_CLIENT_USERNAME_CLAIM, "preferred_username", Config::T_STRING);
 
 		if (Config::get(self::AUTH_OIDC_URL)) {
 			$host->add_hook($host::HOOK_AUTH_USER, $this);
 			$host->add_hook($host::HOOK_LOGINFORM_ADDITIONAL_BUTTONS, $this);
 
+			if (Config::get(self::AUTH_OIDC_VALIDATE_INTERVAL) > 0)
+				$host->add_hook($host::HOOK_VALIDATE_SESSION, $this);
+
 			if (Config::get(self::AUTH_OIDC_POST_LOGOUT_URL) != "")
 				$host->add_hook($host::HOOK_POST_LOGOUT, $this);
 		}
 
 		$this->host = $host;
+	}
+
+	function hook_validate_session(): bool {
+		if (Config::get(self::AUTH_OIDC_VALIDATE_INTERVAL) > 0 && $_SESSION["auth_oidc:access_token_last_check"] < time() - Config::get(self::AUTH_OIDC_VALIDATE_INTERVAL)) {
+
+			$access_token = $_SESSION["auth_oidc:access_token"] ?? null;
+
+			$oidc = new OpenIDConnectClient(Config::get(self::AUTH_OIDC_URL),
+						Config::get(self::AUTH_OIDC_CLIENT_ID),
+						Config::get(self::AUTH_OIDC_CLIENT_SECRET));
+
+			try {
+				$result = $oidc->introspectToken($access_token);
+
+				if ($result->active)
+						$_SESSION["auth_oidc:access_token_last_check"] = time();
+
+				return $result->active;
+			} catch (Exception $e) {
+				$_SESSION["login_error_msg"] = 'OIDC: ' . $e->getMessage();
+				return false;
+			}
+		}
+
+		return true;
 	}
 
 	function is_public_method($method) {
@@ -92,6 +120,13 @@ class Auth_OIDC extends Auth_Base {
 						$sth = $this->pdo->prepare("UPDATE ttrss_users SET email = ? WHERE id = ?");
 						$sth->execute([$email, $user_id]);
 					}
+				}
+
+				if (Config::get(self::AUTH_OIDC_VALIDATE_INTERVAL) > 0) {
+					$access_token = $oidc->getAccessToken();
+
+					$_SESSION["auth_oidc:access_token"] = $access_token;
+					$_SESSION["auth_oidc:access_token_last_check"] = time();
 				}
 
 				return $user_id;
