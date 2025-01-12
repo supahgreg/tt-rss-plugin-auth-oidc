@@ -52,9 +52,10 @@ class Auth_OIDC extends Auth_Base {
 	}
 
 	function hook_validate_session(): bool {
-		if (Config::get(self::AUTH_OIDC_VALIDATE_INTERVAL) > 0 && $_SESSION["auth_oidc:access_token_last_check"] < time() - Config::get(self::AUTH_OIDC_VALIDATE_INTERVAL)) {
+		$access_token = $_SESSION["auth_oidc:access_token"] ?? null;
 
-			$access_token = $_SESSION["auth_oidc:access_token"] ?? null;
+		// only try to validate our (oidc) sessions with access token stored
+		if ($access_token && Config::get(self::AUTH_OIDC_VALIDATE_INTERVAL) > 0 && $_SESSION["auth_oidc:access_token_last_check"] < time() - Config::get(self::AUTH_OIDC_VALIDATE_INTERVAL)) {
 
 			$oidc = new OpenIDConnectClient(Config::get(self::AUTH_OIDC_URL),
 						Config::get(self::AUTH_OIDC_CLIENT_ID),
